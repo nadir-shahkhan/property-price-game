@@ -1,0 +1,12 @@
+{
+  "name": "property-price-game",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "netlify dev",
+    "build": "echo 'Static site - no build needed'"
+  },
+  "dependencies": {
+    "@netlify/functions": "^2.8.0"
+  }
+}

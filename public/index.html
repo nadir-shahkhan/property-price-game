@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Property Price — Guess the Price</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: linear-gradient(170deg, #080c18 0%, #0f1629 40%, #111a30 100%);
+      font-family: 'Outfit', sans-serif;
+      color: #e2e8f0;
+      padding: 20px;
+      user-select: none;
+      position: relative; overflow: hidden;
+    }
+
+    .grid-bg {
+      position: fixed; inset: 0; opacity: 0.025; pointer-events: none;
+      background-image: linear-gradient(rgba(255,255,255,.15) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(255,255,255,.15) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .container { width: 100%; max-width: 440px; }
+
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes glow { 0%,100% { box-shadow: 0 0 20px rgba(99,102,241,0.1); } 50% { box-shadow: 0 0 35px rgba(99,102,241,0.22); } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .animate-in { animation: fadeUp 0.35s ease; }
+
+    /* Slider */
+    input[type="range"] {
+      -webkit-appearance: none; width: 100%; height: 5px;
+      border-radius: 3px; background: linear-gradient(90deg, #1e293b, #334155); outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%;
+      background: linear-gradient(135deg, #6366f1, #818cf8); cursor: pointer;
+      box-shadow: 0 0 14px rgba(99,102,241,0.5); border: 3px solid #1e1b4b; transition: transform .15s;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.12); }
+    input[type="range"]::-moz-range-thumb {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: linear-gradient(135deg, #6366f1, #818cf8); cursor: pointer;
+      box-shadow: 0 0 14px rgba(99,102,241,0.5); border: 3px solid #1e1b4b;
+    }
+
+    /* Buttons */
+    .btn-primary {
+      width: 100%; padding: 13px; font-size: 13px; font-weight: 500; font-family: 'Outfit', sans-serif;
+      background: linear-gradient(135deg, #6366f1, #7c3aed); color: #fff;
+      border: none; border-radius: 10px; cursor: pointer;
+      box-shadow: 0 4px 20px rgba(99,102,241,0.3); transition: all .2s;
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(99,102,241,0.4); }
+
+    .btn-hint {
+      padding: 12px 16px; font-size: 12px; font-family: 'JetBrains Mono', monospace;
+      background: rgba(99,102,241,0.1); color: #a5b4fc;
+      border: 1px solid rgba(99,102,241,0.2); border-radius: 10px; cursor: pointer; transition: all .2s;
+    }
+    .btn-hint:hover { background: rgba(99,102,241,0.2); }
+
+    /* Card */
+    .card {
+      background: rgba(20,24,36,0.85); border-radius: 14px; padding: 24px;
+      border: 1px solid rgba(255,255,255,0.06); backdrop-filter: blur(10px);
+    }
+    .card-glow { animation: glow 3s ease infinite; }
+
+    /* Feature tags */
+    .tag {
+      padding: 3px 9px; border-radius: 5px; font-size: 10px;
+      background: rgba(255,255,255,0.05); color: #94a3b8;
+      border: 1px solid rgba(255,255,255,0.05); display: inline-block;
+    }
+
+    /* Stat box */
+    .stat-box {
+      background: rgba(255,255,255,0.04); border-radius: 8px; padding: 8px 14px; text-align: center; flex: 1 1 0;
+    }
+
+    /* Spinner */
+    .spinner {
+      width: 32px; height: 32px; border: 3px solid #1e293b; border-top-color: #6366f1;
+      border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 16px;
+    }
+
+    /* Score row */
+    .score-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 14px; margin-bottom: 5px; border-radius: 9px;
+      background: rgba(20,24,36,0.85); border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    /* Badge */
+    .badge {
+      display: inline-block; padding: 6px 16px; border-radius: 20px;
+      font-size: 13px; font-weight: 600; font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Live indicator */
+    .live-dot {
+      width: 6px; height: 6px; border-radius: 50%; background: #22c55e;
+      display: inline-block; margin-right: 6px; animation: pulse 2s ease infinite;
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="grid-bg"></div>
+
+  <!-- ===== SCREENS ===== -->
+  <div id="screen-intro" class="container animate-in" style="text-align:center">
+    <div style="display:flex;gap:12px;justify-content:center;font-size:28px;margin-bottom:20px">
+      <span>🇺🇸</span><span>🇬🇧</span><span>🇦🇪</span>
+    </div>
+    <h1 style="font-size:26px;font-weight:600;letter-spacing:-0.02em;margin-bottom:6px;color:#f1f5f9">Property Price</h1>
+    <p class="mono" style="font-size:12px;color:#6366f1;letter-spacing:0.12em;margin-bottom:28px;text-transform:uppercase">
+      New York · London · Dubai
+    </p>
+    <p style="font-size:14px;color:#94a3b8;line-height:1.7;margin-bottom:12px">
+      Real property listings. Real prices. Slide to guess the asking price. 5 rounds, scored on accuracy.
+    </p>
+    <p style="font-size:12px;color:#64748b;line-height:1.6;margin-bottom:36px">
+      <span class="live-dot"></span>Powered by live market data via Kimi K2.5
+    </p>
+    <button class="btn-primary" onclick="startGame()" style="width:auto;padding:14px 48px">Start Game</button>
+  </div>
+
+  <div id="screen-loading" class="container hidden" style="text-align:center">
+    <div class="spinner"></div>
+    <p class="mono" style="font-size:12px;color:#64748b;letter-spacing:0.1em">FETCHING LIVE LISTINGS...</p>
+    <p style="font-size:11px;color:#475569;margin-top:8px">Searching StreetEasy, Zoopla, Bayut...</p>
+  </div>
+
+  <div id="screen-playing" class="container hidden animate-in"></div>
+  <div id="screen-revealed" class="container hidden animate-in" style="text-align:center"></div>
+  <div id="screen-summary" class="container hidden animate-in" style="text-align:center"></div>
+
+  <script>
+    // ===== GAME STATE =====
+    const ROUNDS = 5;
+    const CURRENCY_SYMBOLS = { USD: "$", GBP: "£", AED: "AED " };
+    const CITY_FLAGS = { "New York": "🇺🇸", London: "🇬🇧", Dubai: "🇦🇪" };
+
+    let properties = [];
+    let round = 0;
+    let scores = [];
+    let streak = 0;
+    let sliderValue = 50;
+    let currentGuess = 0;
+    let showHint = false;
+    let dataSource = "live";
+
+    // ===== FALLBACK DATA (if API fails) =====
+    const FALLBACK = [
+      { city:"New York",area:"Tribeca, Manhattan",type:"2-Bed Loft",sqft:2200,bedrooms:2,bathrooms:2,features:["Cast iron building","12ft ceilings","Chef's kitchen","Keyed elevator"],yearBuilt:1885,price:3800000,currency:"USD",emoji:"🗽",hint:"One of Manhattan's most desirable neighborhoods",source:"Fallback" },
+      { city:"New York",area:"Upper East Side",type:"1-Bed Co-op",sqft:750,bedrooms:1,bathrooms:1,features:["Doorman","Park views","Pre-war charm","Laundry"],yearBuilt:1928,price:680000,currency:"USD",emoji:"🏢",hint:"Classic pre-war building near Central Park",source:"Fallback" },
+      { city:"New York",area:"Williamsburg, Brooklyn",type:"2-Bed Condo",sqft:1050,bedrooms:2,bathrooms:1,features:["Rooftop deck","Exposed brick","Washer/dryer","Near L train"],yearBuilt:2019,price:1150000,currency:"USD",emoji:"🏙️",hint:"Brooklyn's trendiest neighborhood, median condo ~$1.1M",source:"Fallback" },
+      { city:"New York",area:"Harlem, Manhattan",type:"2-Bed Co-op",sqft:900,bedrooms:2,bathrooms:1,features:["Renovated kitchen","Hardwood floors","Express subway","Low maintenance"],yearBuilt:1940,price:485000,currency:"USD",emoji:"🏢",hint:"Manhattan's more affordable entry point",source:"Fallback" },
+      { city:"New York",area:"Hudson Yards",type:"2-Bed Condo",sqft:1350,bedrooms:2,bathrooms:2,features:["Luxury amenities","Hudson River views","Smart home","Concierge"],yearBuilt:2022,price:2950000,currency:"USD",emoji:"✨",hint:"Manhattan's newest luxury district",source:"Fallback" },
+      { city:"London",area:"Canary Wharf",type:"2-Bed Flat",sqft:850,bedrooms:2,bathrooms:2,features:["River view","Concierge","Gym","Balcony"],yearBuilt:2020,price:750000,currency:"GBP",emoji:"🏢",hint:"Zone 2, avg £7,000-10,000/sqm",source:"Fallback" },
+      { city:"London",area:"Mayfair",type:"3-Bed Townhouse",sqft:2400,bedrooms:3,bathrooms:3,features:["Grade II listed","Private garden","Wine cellar","Staff quarters"],yearBuilt:1890,price:5800000,currency:"GBP",emoji:"🏰",hint:"Prime Zone 1, £10,000-15,000/sqm",source:"Fallback" },
+      { city:"London",area:"Brixton",type:"Studio Flat",sqft:380,bedrooms:0,bathrooms:1,features:["Near station","Shared garden","Period features","High ceilings"],yearBuilt:1920,price:280000,currency:"GBP",emoji:"🏠",hint:"South London, Zone 2-3",source:"Fallback" },
+      { city:"London",area:"Hackney",type:"2-Bed Flat",sqft:700,bedrooms:2,bathrooms:1,features:["Victorian conversion","Broadway Market","Garden access","Stripped floors"],yearBuilt:1895,price:580000,currency:"GBP",emoji:"🏠",hint:"East London, strong demand",source:"Fallback" },
+      { city:"London",area:"Battersea",type:"1-Bed Flat",sqft:600,bedrooms:1,bathrooms:1,features:["New build","Balcony","Power Station area","Concierge"],yearBuilt:2023,price:650000,currency:"GBP",emoji:"🏗️",hint:"New builds ~£10,400/sqm premium",source:"Fallback" },
+      { city:"Dubai",area:"Dubai Marina",type:"2-Bed Apartment",sqft:1200,bedrooms:2,bathrooms:2,features:["Marina view","Pool","Gym","Metro nearby"],yearBuilt:2018,price:2400000,currency:"AED",emoji:"🏢",hint:"AED 19,000-28,000/sqm, yields 5-7%",source:"Fallback" },
+      { city:"Dubai",area:"JVC",type:"1-Bed Apartment",sqft:750,bedrooms:1,bathrooms:1,features:["Pool","Gym","Community park","Pet friendly"],yearBuilt:2023,price:780000,currency:"AED",emoji:"🏢",hint:"AED 900-1,400/sqft, yields 7-9%",source:"Fallback" },
+      { city:"Dubai",area:"Palm Jumeirah",type:"3-Bed Villa",sqft:3800,bedrooms:3,bathrooms:4,features:["Beach access","Private pool","Smart home","Maid's room"],yearBuilt:2021,price:25000000,currency:"AED",emoji:"🏖️",hint:"Villas start AED 20M+, 40% annual growth",source:"Fallback" },
+      { city:"Dubai",area:"Business Bay",type:"Studio",sqft:450,bedrooms:0,bathrooms:1,features:["Canal view","Furnished","Pool","Near DIFC"],yearBuilt:2019,price:750000,currency:"AED",emoji:"🏢",hint:"AED 1,600-2,400/sqft",source:"Fallback" },
+      { city:"Dubai",area:"Dubai Hills Estate",type:"3-Bed Townhouse",sqft:2200,bedrooms:3,bathrooms:3,features:["Golf course view","Pool","Garden","Near mall"],yearBuilt:2022,price:3500000,currency:"AED",emoji:"🏡",hint:"Median ~AED 3.7M, 4.6% annual appreciation",source:"Fallback" },
+    ];
+
+    // ===== HELPERS =====
+    function formatPrice(price, currency) {
+      const sym = CURRENCY_SYMBOLS[currency] || currency;
+      if (price >= 1000000) return `${sym}${(price / 1000000).toFixed(1)}M`;
+      if (price >= 1000) return `${sym}${(price / 1000).toFixed(0)}K`;
+      return `${sym}${price.toLocaleString()}`;
+    }
+
+    function formatPriceFull(price, currency) {
+      const sym = CURRENCY_SYMBOLS[currency] || currency;
+      return `${sym}${price.toLocaleString()}`;
+    }
+
+    function getAccuracy(guess, actual) {
+      const diff = Math.abs(guess - actual) / actual;
+      if (diff <= 0.05) return { label:"Spot On!", points:100, color:"#22c55e", bg:"rgba(34,197,94,0.12)" };
+      if (diff <= 0.10) return { label:"Very Close", points:80, color:"#84cc16", bg:"rgba(132,204,22,0.12)" };
+      if (diff <= 0.20) return { label:"Close", points:60, color:"#eab308", bg:"rgba(234,179,8,0.12)" };
+      if (diff <= 0.35) return { label:"Not Bad", points:40, color:"#f97316", bg:"rgba(249,115,22,0.12)" };
+      if (diff <= 0.50) return { label:"Way Off", points:20, color:"#ef4444", bg:"rgba(239,68,68,0.12)" };
+      return { label:"Wildly Off", points:5, color:"#dc2626", bg:"rgba(220,38,38,0.12)" };
+    }
+
+    function getPercentOff(guess, actual) {
+      const diff = ((guess - actual) / actual) * 100;
+      return `${diff > 0 ? "+" : ""}${diff.toFixed(0)}%`;
+    }
+
+    function sliderToPrice(value, min, max) {
+      const logMin = Math.log(min);
+      const logMax = Math.log(max);
+      return Math.round(Math.exp(logMin + (value / 100) * (logMax - logMin)));
+    }
+
+    function getPriceRange(price) {
+      return { min: Math.round(price * 0.15), max: Math.round(price * 4) };
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function totalScore() { return scores.reduce((s, x) => s + x.points, 0); }
+
+    function showScreen(id) {
+      document.querySelectorAll('.container').forEach(el => el.classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function getRating() {
+      const pct = totalScore() / (ROUNDS * 100);
+      if (pct >= 0.9) return { title:"Market Guru", sub:"Extraordinary property instincts", icon:"🏆" };
+      if (pct >= 0.7) return { title:"Sharp Investor", sub:"You read international markets well", icon:"🎯" };
+      if (pct >= 0.5) return { title:"Decent Eye", sub:"Getting the hang of global pricing", icon:"📈" };
+      if (pct >= 0.3) return { title:"Learning Buyer", sub:"Keep studying the markets", icon:"📊" };
+      return { title:"Fresh Agent", sub:"Every expert started somewhere", icon:"🔑" };
+    }
+
+    // ===== API CALL =====
+    async function fetchLiveProperties() {
+      try {
+        const resp = await fetch("/.netlify/functions/get-properties", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ count: ROUNDS + 3, city: "random" }),
+        });
+
+        if (!resp.ok) throw new Error(`API error: ${resp.status}`);
+        const data = await resp.json();
+
+        if (data.properties && data.properties.length >= ROUNDS) {
+          dataSource = "live";
+          return shuffle(data.properties).slice(0, ROUNDS);
+        }
+        throw new Error("Not enough properties returned");
+      } catch (err) {
+        console.warn("Live data failed, using fallback:", err.message);
+        dataSource = "fallback";
+        return shuffle(FALLBACK).slice(0, ROUNDS);
+      }
+    }
+
+    // ===== GAME FLOW =====
+    async function startGame() {
+      showScreen("screen-loading");
+      round = 0;
+      scores = [];
+      streak = 0;
+      showHint = false;
+
+      properties = await fetchLiveProperties();
+
+      const range = getPriceRange(properties[0].price);
+      sliderValue = 50;
+      currentGuess = sliderToPrice(50, range.min, range.max);
+
+      renderPlaying();
+    }
+
+    function renderPlaying() {
+      const p = properties[round];
+      const range = getPriceRange(p.price);
+      const flag = CITY_FLAGS[p.city] || "";
+
+      const dotsHtml = Array.from({ length: ROUNDS }).map((_, i) => {
+        let bg = "#1e293b";
+        if (i < round) bg = scores[i]?.points >= 60 ? "#22c55e" : "#ef4444";
+        else if (i === round) bg = "#6366f1";
+        return `<div style="width:7px;height:7px;border-radius:50%;background:${bg};transition:all .3s"></div>`;
+      }).join("");
+
+      const statsHtml = [
+        p.sqft > 0 ? `<div class="stat-box"><div style="font-size:15px;font-weight:500;color:#e2e8f0">${p.sqft.toLocaleString()}</div><div class="mono" style="font-size:9px;color:#64748b;margin-top:2px">SQ FT</div></div>` : "",
+        p.bedrooms > 0 ? `<div class="stat-box"><div style="font-size:15px;font-weight:500;color:#e2e8f0">${p.bedrooms}</div><div class="mono" style="font-size:9px;color:#64748b;margin-top:2px">BEDS</div></div>` : "",
+        p.bathrooms > 0 ? `<div class="stat-box"><div style="font-size:15px;font-weight:500;color:#e2e8f0">${p.bathrooms}</div><div class="mono" style="font-size:9px;color:#64748b;margin-top:2px">BATHS</div></div>` : "",
+        p.yearBuilt > 0 ? `<div class="stat-box"><div style="font-size:15px;font-weight:500;color:#e2e8f0">${p.yearBuilt}</div><div class="mono" style="font-size:9px;color:#64748b;margin-top:2px">BUILT</div></div>` : "",
+      ].join("");
+
+      const featuresHtml = (p.features || []).map(f => `<span class="tag">${f}</span>`).join(" ");
+
+      const sourceTag = dataSource === "live"
+        ? `<div style="display:flex;align-items:center;gap:4px;font-size:9px;color:#64748b" class="mono"><span class="live-dot"></span>LIVE${p.source ? " · " + p.source : ""}</div>`
+        : `<div class="mono" style="font-size:9px;color:#475569">CACHED DATA</div>`;
+
+      document.getElementById("screen-playing").innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+          <div class="mono" style="font-size:11px;color:#64748b">ROUND ${round + 1}/${ROUNDS}</div>
+          <div style="display:flex;gap:5px">${dotsHtml}</div>
+          <div class="mono" style="font-size:11px;color:#6366f1">${totalScore()} pts</div>
+        </div>
+
+        <div class="card card-glow" style="margin-bottom:24px">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+                <span style="font-size:28px">${p.emoji || "🏢"}</span>
+                <span style="font-size:16px">${flag}</span>
+              </div>
+              <h2 style="font-size:18px;font-weight:600;color:#f1f5f9;margin-bottom:3px">${p.type}</h2>
+              <p style="font-size:13px;color:#94a3b8">${p.area}, ${p.city}</p>
+            </div>
+            <div style="padding:5px 10px;border-radius:7px;background:rgba(99,102,241,0.12);color:#a5b4fc;font-size:11px;font-weight:500" class="mono">${p.currency}</div>
+          </div>
+
+          <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">${statsHtml}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:${showHint ? '14' : '8'}px">${featuresHtml}</div>
+
+          ${showHint && p.hint ? `<div style="margin-top:4px;padding:8px 12px;border-radius:8px;background:rgba(99,102,241,0.08);border:1px solid rgba(99,102,241,0.15);font-size:11px;color:#a5b4fc;font-style:italic;animation:fadeUp .3s ease">💡 ${p.hint}</div>` : ""}
+
+          ${sourceTag}
+        </div>
+
+        <div style="text-align:center;margin-bottom:18px">
+          <div class="mono" style="font-size:10px;color:#64748b;letter-spacing:0.1em;margin-bottom:10px">YOUR ESTIMATE</div>
+          <div id="guess-display" class="mono" style="font-size:30px;font-weight:600;color:#f1f5f9;margin-bottom:16px">
+            ${formatPrice(currentGuess, p.currency)}
+          </div>
+          <input type="range" min="0" max="100" step="0.5" value="${sliderValue}" oninput="onSlider(this.value)" style="width:100%;margin-bottom:6px">
+          <div style="display:flex;justify-content:space-between" class="mono" style="font-size:9px;color:#475569">
+            <span style="font-size:9px;color:#475569">${formatPrice(range.min, p.currency)}</span>
+            <span style="font-size:9px;color:#475569">${formatPrice(range.max, p.currency)}</span>
+          </div>
+        </div>
+
+        ${streak >= 2 ? `<div class="mono" style="text-align:center;margin-bottom:10px;font-size:11px;color:#f59e0b">🔥 ${streak} streak</div>` : ""}
+
+        <div style="display:flex;gap:8px">
+          <button class="btn-hint" onclick="toggleHint()">💡</button>
+          <button class="btn-primary" onclick="submitGuess()">Lock In Guess</button>
+        </div>
+      `;
+
+      showScreen("screen-playing");
+    }
+
+    function onSlider(val) {
+      sliderValue = parseFloat(val);
+      const p = properties[round];
+      const range = getPriceRange(p.price);
+      currentGuess = sliderToPrice(sliderValue, range.min, range.max);
+      document.getElementById("guess-display").textContent = formatPrice(currentGuess, p.currency);
+    }
+
+    function toggleHint() {
+      showHint = !showHint;
+      renderPlaying();
+    }
+
+    function submitGuess() {
+      const p = properties[round];
+      const result = getAccuracy(currentGuess, p.price);
+      scores.push({
+        ...result,
+        guess: currentGuess,
+        actual: p.price,
+        property: p,
+        percentOff: getPercentOff(currentGuess, p.price),
+      });
+
+      if (result.points >= 60) streak++;
+      else streak = 0;
+
+      renderRevealed();
+    }
+
+    function renderRevealed() {
+      const p = properties[round];
+      const s = scores[scores.length - 1];
+      const flag = CITY_FLAGS[p.city] || "";
+
+      document.getElementById("screen-revealed").innerHTML = `
+        <div class="badge" style="background:${s.bg};color:${s.color};margin-bottom:12px">${s.label}</div>
+        <div class="mono" style="font-size:44px;font-weight:700;color:${s.color};margin-bottom:2px;animation:pulse .5s ease">+${s.points}</div>
+        <div class="mono" style="font-size:12px;color:#64748b;margin-bottom:28px">${s.percentOff} from actual</div>
+
+        <div class="card" style="margin-bottom:24px">
+          <div style="display:flex;justify-content:space-between;margin-bottom:16px">
+            <div style="text-align:left">
+              <div class="mono" style="font-size:9px;color:#64748b;letter-spacing:0.1em;margin-bottom:4px">YOUR GUESS</div>
+              <div class="mono" style="font-size:20px;font-weight:500;color:#94a3b8">${formatPriceFull(s.guess, p.currency)}</div>
+            </div>
+            <div style="text-align:right">
+              <div class="mono" style="font-size:9px;color:#64748b;letter-spacing:0.1em;margin-bottom:4px">ACTUAL PRICE</div>
+              <div class="mono" style="font-size:20px;font-weight:600;color:#f1f5f9">${formatPriceFull(p.price, p.currency)}</div>
+            </div>
+          </div>
+          <div style="height:1px;background:rgba(255,255,255,0.06);margin-bottom:14px"></div>
+          <div style="display:flex;align-items:center;gap:8px;justify-content:center">
+            <span>${flag}</span>
+            <span style="font-size:12px;color:#64748b">${p.type} · ${p.area}</span>
+          </div>
+          ${p.hint ? `<div style="margin-top:12px;padding:8px 12px;border-radius:8px;background:rgba(99,102,241,0.06);font-size:11px;color:#818cf8;font-style:italic">💡 ${p.hint}</div>` : ""}
+          ${p.source && p.source !== "Fallback" ? `<div class="mono" style="margin-top:8px;font-size:9px;color:#475569">Source: ${p.source}</div>` : ""}
+        </div>
+
+        <button class="btn-primary" onclick="nextRound()">
+          ${round + 1 >= ROUNDS ? "See Results" : `Next Property (${round + 2}/${ROUNDS})`}
+        </button>
+      `;
+
+      showScreen("screen-revealed");
+    }
+
+    function nextRound() {
+      if (round + 1 >= ROUNDS) {
+        renderSummary();
+        return;
+      }
+      round++;
+      showHint = false;
+      const range = getPriceRange(properties[round].price);
+      sliderValue = 50;
+      currentGuess = sliderToPrice(50, range.min, range.max);
+      renderPlaying();
+    }
+
+    function renderSummary() {
+      const rating = getRating();
+      const total = totalScore();
+
+      const rowsHtml = scores.map((s, i) => `
+        <div class="score-row" style="animation:slideIn 0.3s ease ${i * 0.07}s both">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span style="font-size:14px">${CITY_FLAGS[s.property.city] || ""}</span>
+            <div style="text-align:left">
+              <div style="font-size:12px;color:#e2e8f0;font-weight:500">${s.property.type}</div>
+              <div style="font-size:10px;color:#64748b">${s.property.area}</div>
+            </div>
+          </div>
+          <div style="text-align:right">
+            <div class="mono" style="font-size:13px;font-weight:600;color:${s.color}">+${s.points}</div>
+            <div class="mono" style="font-size:9px;color:#64748b">${s.percentOff}</div>
+          </div>
+        </div>
+      `).join("");
+
+      document.getElementById("screen-summary").innerHTML = `
+        <div style="font-size:36px;margin-bottom:10px">${rating.icon}</div>
+        <h2 style="font-size:22px;font-weight:600;color:#f1f5f9;margin-bottom:4px">${rating.title}</h2>
+        <p style="font-size:12px;color:#64748b;margin-bottom:6px">${rating.sub}</p>
+        <div class="mono" style="font-size:44px;font-weight:700;color:#6366f1;margin-bottom:2px">${total}</div>
+        <div class="mono" style="font-size:11px;color:#475569;margin-bottom:28px">out of ${ROUNDS * 100} points</div>
+
+        <div style="margin-bottom:28px">${rowsHtml}</div>
+
+        <button class="btn-primary" onclick="startGame()">Play Again</button>
+        <div class="mono" style="margin-top:14px;font-size:9px;color:#475569">
+          ${dataSource === "live" ? '<span class="live-dot"></span>Powered by live Kimi K2.5 data' : "Using cached market data"}
+        </div>
+      `;
+
+      showScreen("screen-summary");
+    }
+  </script>
+</body>
+</html>
