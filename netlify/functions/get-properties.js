@@ -11,8 +11,8 @@ export default async function handler(request) {
   }
 
   const MOONSHOT_API_KEY = process.env.MOONSHOT_API_KEY;
-  const MOONSHOT_BASE_URL = process.env.MOONSHOT_BASE_URL || "https://api.moonshot.ai/v1";
-  const MOONSHOT_MODEL = process.env.MOONSHOT_MODEL || "moonshot-v1-8k";
+  const MOONSHOT_BASE_URL = process.env.MOONSHOT_BASE_URL || "https://api.moonshot.cn/v1";
+  const MOONSHOT_MODEL = process.env.MOONSHOT_MODEL || "kimi-k2.5";
 
   if (!MOONSHOT_API_KEY) {
     return new Response(
